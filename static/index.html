@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project OS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+          <rect x="9" y="9" width="6" height="6" rx="1"></rect>
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1>OS Scheduling &amp; Memory Visualizer</h1>
+      </div>
+    </div>
+
+    <nav class="main-nav" id="main-nav">
+      <div class="nav-indicator" id="nav-indicator"></div>
+      <button class="nav-tab active" data-tab="cpu" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"></path></svg>
+        <span>CPU Scheduling</span>
+      </button>
+      <button class="nav-tab" data-tab="memory" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 10v4M10 10v4M14 10v4M18 10v4"></path></svg>
+        <span>Memory Allocation</span>
+      </button>
+      <button class="nav-tab" data-tab="paging" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+        <span>Page Replacement</span>
+      </button>
+    </nav>
+
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle color theme">
+      <span class="theme-track"><span class="theme-thumb"></span></span>
+      <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
+      <span class="theme-label" id="theme-label">Dark Mode</span>
+    </button>
+  </header>
+
+  <main class="workspace">
+    <section id="tab-cpu" class="tab-panel active">
+      <aside class="sidebar">
+        <div class="panel-group">
+          <div class="group-head">
+            <label class="group-title">Lecture 7 Presets</label>
+            <span class="micro-badge">Quick Load</span>
+          </div>
+          <div class="preset-grid">
+            <button class="btn-chip" data-cpu-preset="fcfs" type="button">FCFS</button>
+            <button class="btn-chip" data-cpu-preset="sjf" type="button">SJF</button>
+            <button class="btn-chip active" data-cpu-preset="srtf" type="button">SRTF</button>
+            <button class="btn-chip" data-cpu-preset="prio" type="button">Priority</button>
+            <button class="btn-chip" data-cpu-preset="rr" type="button">RR</button>
+          </div>
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title" for="cpu-algo">Scheduling Algorithm</label>
+          <select id="cpu-algo" class="field-input">
+            <option value="FCFS">FCFS (First-Come First-Served)</option>
+            <option value="SJF (Non-Preemptive)">SJF (Non-Preemptive)</option>
+            <option value="SRTF (Preemptive)" selected>SRTF (Preemptive SJF)</option>
+            <option value="Priority (Non-Preemptive)">Priority (Non-Preemptive)</option>
+            <option value="Priority (Preemptive)">Priority (Preemptive)</option>
+            <option value="Round Robin">Round Robin (RR)</option>
+          </select>
+          <div class="inline-field">
+            <label for="cpu-quantum">Time Quantum (RR)</label>
+            <input id="cpu-quantum" type="number" min="1" value="4" class="field-input small-input" />
+          </div>
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title">Add Process</label>
+          <div class="mini-grid-4">
+            <div>
+              <span>PID</span>
+              <input id="cpu-pid" type="text" value="P5" class="field-input" />
+            </div>
+            <div>
+              <span>Arr</span>
+              <input id="cpu-arr" type="number" min="0" value="0" class="field-input" />
+            </div>
+            <div>
+              <span>Burst</span>
+              <input id="cpu-burst" type="number" min="1" value="4" class="field-input" />
+            </div>
+            <div>
+              <span>Prio</span>
+              <input id="cpu-prio" type="number" min="0" value="1" class="field-input" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="cpu-add-btn" class="btn btn-soft" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>Add Process</span>
+            </button>
+            <button id="cpu-clear-btn" class="btn btn-ghost" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="panel-group grow">
+          <label class="group-title">Process Workload</label>
+          <div class="table-wrap compact">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>PID</th>
+                  <th>Arr</th>
+                  <th>Burst</th>
+                  <th>Prio</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="cpu-input-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="cpu-run-btn" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Run Full Simulation</span>
+          </button>
+          <button id="cpu-play-start-btn" class="btn btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            <span>Start Live 1s Debugger</span>
+          </button>
+          <button id="cpu-compare-btn" class="btn btn-outline" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <span>Compare All 6 Algorithms</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="content-col">
+        <div class="kpi-row kpi-5">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-meta"><span>Avg Waiting</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-cpu-wt">-</strong>
+          </div>
+          <div class="kpi-card kpi-indigo">
+            <div class="kpi-meta"><span>Avg Turnaround</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-cpu-tat">-</strong>
+          </div>
+          <div class="kpi-card kpi-cyan">
+            <div class="kpi-meta"><span>Avg Response</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-cpu-rt">-</strong>
+          </div>
+          <div class="kpi-card kpi-violet">
+            <div class="kpi-meta"><span>Context Switches</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-cpu-sw">-</strong>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <div class="kpi-meta"><span>CPU Utilization</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-cpu-ut">-</strong>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <div class="playback-btns">
+            <button id="cpu-toggle-play" class="btn btn-primary btn-sm" type="button">Play</button>
+            <button id="cpu-prev" class="btn btn-soft btn-sm" type="button">&lsaquo; Prev 1s</button>
+            <button id="cpu-next" class="btn btn-soft btn-sm" type="button">Next 1s &rsaquo;</button>
+            <button id="cpu-reset" class="btn btn-ghost btn-sm" type="button">Reset</button>
+            <span id="cpu-clock-pill" class="clock-pill">Clock: t = 0 / 0 s</span>
+          </div>
+          <div class="speed-control">
+            <label for="cpu-speed">Speed</label>
+            <input id="cpu-speed" type="range" min="0.25" max="4" step="0.25" value="1" />
+            <span id="cpu-speed-val" class="speed-badge">1.00x</span>
+          </div>
+        </div>
+
+        <div class="card viz-card">
+          <div class="card-header">
+            <h2 id="cpu-viz-title">Live CPU, Ready Queue &amp; Gantt Timeline</h2>
+            <span id="cpu-live-event" class="event-pill">Ready</span>
+          </div>
+
+          <div id="cpu-live-view">
+            <div class="live-stage">
+              <div class="cpu-box" id="cpu-core-box">
+                <div class="cpu-box-top">
+                  <span class="stage-label">CPU CORE</span>
+                  <span class="live-ring" id="cpu-live-ring"></span>
+                </div>
+                <strong id="cpu-core-pid">IDLE</strong>
+                <small id="cpu-core-rem">Waiting</small>
+              </div>
+              <div class="queue-box">
+                <span class="stage-label">READY QUEUE (HEAD &rarr; TAIL)</span>
+                <div id="cpu-queue-pills" class="queue-pills"></div>
+              </div>
+            </div>
+            <div class="gantt-section">
+              <span class="stage-label">GANTT CHART TIMELINE</span>
+              <div id="cpu-gantt-track" class="gantt-track"></div>
+              <div id="cpu-gantt-axis" class="gantt-axis"></div>
+            </div>
+          </div>
+
+          <div id="cpu-compare-view" class="compare-view hidden">
+            <div class="chart-legend">
+              <span><i class="dot dot-a"></i>Avg Waiting (ms)</span>
+              <span><i class="dot dot-b"></i>Avg Turnaround (ms)</span>
+            </div>
+            <div id="cpu-compare-bars" class="bar-chart"></div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="subtab-bar">
+            <button class="subtab active" data-cpu-sub="debug" type="button">Per-Second Queue Debug Log</button>
+            <button class="subtab" data-cpu-sub="metrics" type="button">Final Process Metrics</button>
+          </div>
+          <div id="cpu-sub-debug" class="subtab-panel active">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time (s)</th>
+                    <th>CPU</th>
+                    <th>Ready Queue (rem)</th>
+                    <th>Arrivals</th>
+                    <th>Done</th>
+                    <th>Debug Trace</th>
+                  </tr>
+                </thead>
+                <tbody id="cpu-debug-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="cpu-sub-metrics" class="subtab-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Process</th>
+                    <th>Arrival</th>
+                    <th>Burst</th>
+                    <th>Priority</th>
+                    <th>Completion</th>
+                    <th>Turnaround</th>
+                    <th>Waiting</th>
+                    <th>Response</th>
+                  </tr>
+                </thead>
+                <tbody id="cpu-metrics-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="advisor-card">
+          <div class="advisor-head">
+            <div class="advisor-title-group">
+              <div class="advisor-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"></path></svg>
+              </div>
+              <div>
+                <div class="advisor-title-row">
+                  <h3>Bottleneck Advisor</h3>
+                  <span class="live-status"><i class="pulse-dot"></i>Live Diagnostics</span>
+                </div>
+                <span class="advisor-sub">Root-cause analysis of waiting time, preemption overhead, and starvation risk</span>
+              </div>
+            </div>
+            <span id="cpu-advisor-count" class="advisor-count">0 Insights</span>
+          </div>
+          <div id="cpu-advisor-list" class="advisor-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-memory" class="tab-panel">
+      <aside class="sidebar">
+        <div class="panel-group">
+          <div class="group-head">
+            <label class="group-title">Memory Presets</label>
+            <span class="micro-badge">Quick Load</span>
+          </div>
+          <div class="preset-grid two-col">
+            <button class="btn-chip active" data-mem-preset="classic" type="button">Textbook Case</button>
+            <button class="btn-chip" data-mem-preset="frag" type="button">Ext. Frag Demo</button>
+          </div>
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title" for="mem-algo">Allocation Strategy</label>
+          <select id="mem-algo" class="field-input">
+            <option value="First Fit">First Fit</option>
+            <option value="Best Fit" selected>Best Fit</option>
+            <option value="Worst Fit">Worst Fit</option>
+          </select>
+          <label class="checkbox-row">
+            <input id="mem-dynamic" type="checkbox" />
+            <span>Allow Dynamic Block Splitting</span>
+          </label>
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title" for="mem-blocks">Memory Blocks (KB)</label>
+          <input id="mem-blocks" type="text" value="100, 500, 200, 300, 600" class="field-input" />
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title">Add Process Request</label>
+          <div class="mini-grid-2">
+            <div>
+              <span>PID</span>
+              <input id="mem-pid" type="text" value="P5" class="field-input" />
+            </div>
+            <div>
+              <span>Size (KB)</span>
+              <input id="mem-size" type="number" min="1" value="150" class="field-input" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="mem-add-btn" class="btn btn-soft" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>Add</span>
+            </button>
+            <button id="mem-clear-btn" class="btn btn-ghost" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="panel-group grow">
+          <label class="group-title">Process Requests</label>
+          <div class="table-wrap compact">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>PID</th>
+                  <th>Size (KB)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="mem-input-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="mem-run-btn" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Allocate Memory</span>
+          </button>
+          <button id="mem-play-start-btn" class="btn btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            <span>Play Step-by-Step</span>
+          </button>
+          <button id="mem-compare-btn" class="btn btn-outline" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <span>Compare First / Best / Worst</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="content-col">
+        <div class="kpi-row kpi-5">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-meta"><span>Allocated</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-mem-alloc">-</strong>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <div class="kpi-meta"><span>Utilization</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-mem-util">-</strong>
+          </div>
+          <div class="kpi-card kpi-cyan">
+            <div class="kpi-meta"><span>Internal Waste</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-mem-int">-</strong>
+          </div>
+          <div class="kpi-card kpi-violet">
+            <div class="kpi-meta"><span>External Frag</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-mem-ext">-</strong>
+          </div>
+          <div class="kpi-card kpi-indigo">
+            <div class="kpi-meta"><span>Total Free</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-mem-free">-</strong>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <div class="playback-btns">
+            <button id="mem-toggle-play" class="btn btn-primary btn-sm" type="button">Play</button>
+            <button id="mem-prev" class="btn btn-soft btn-sm" type="button">&lsaquo; Prev</button>
+            <button id="mem-next" class="btn btn-soft btn-sm" type="button">Next &rsaquo;</button>
+            <span id="mem-step-pill" class="clock-pill">Step: 0 / 0</span>
+          </div>
+          <div class="speed-control">
+            <label for="mem-speed">Speed</label>
+            <input id="mem-speed" type="range" min="0.25" max="4" step="0.25" value="1" />
+            <span id="mem-speed-val" class="speed-badge">1.00x</span>
+          </div>
+        </div>
+
+        <div class="card viz-card">
+          <div class="card-header">
+            <h2 id="mem-viz-title">Memory Partitions Map</h2>
+            <span id="mem-live-event" class="event-pill">Ready</span>
+          </div>
+          <div id="mem-blocks-stage" class="memory-stage"></div>
+          <div id="mem-compare-view" class="compare-view hidden">
+            <div id="mem-compare-bars" class="bar-chart"></div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="subtab-bar">
+            <button class="subtab active" data-mem-sub="debug" type="button">Step-by-Step Debug Log</button>
+            <button class="subtab" data-mem-sub="results" type="button">Final Allocation Table</button>
+          </div>
+          <div id="mem-sub-debug" class="subtab-panel active">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Step</th>
+                    <th>Process</th>
+                    <th>Size (KB)</th>
+                    <th>Block</th>
+                    <th>Debug Trace</th>
+                  </tr>
+                </thead>
+                <tbody id="mem-debug-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="mem-sub-results" class="subtab-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Process</th>
+                    <th>Requested (KB)</th>
+                    <th>Assigned Block</th>
+                    <th>Status</th>
+                    <th>Leftover (KB)</th>
+                  </tr>
+                </thead>
+                <tbody id="mem-results-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="advisor-card">
+          <div class="advisor-head">
+            <div class="advisor-title-group">
+              <div class="advisor-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"></path></svg>
+              </div>
+              <div>
+                <div class="advisor-title-row">
+                  <h3>Bottleneck Advisor</h3>
+                  <span class="live-status"><i class="pulse-dot"></i>Live Diagnostics</span>
+                </div>
+                <span class="advisor-sub">Fragmentation profiling and contiguous partition efficiency</span>
+              </div>
+            </div>
+            <span id="mem-advisor-count" class="advisor-count">0 Insights</span>
+          </div>
+          <div id="mem-advisor-list" class="advisor-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-paging" class="tab-panel">
+      <aside class="sidebar">
+        <div class="panel-group">
+          <div class="group-head">
+            <label class="group-title">Paging Presets</label>
+            <span class="micro-badge">Quick Load</span>
+          </div>
+          <div class="preset-grid three-col">
+            <button class="btn-chip active" data-pg-preset="classic" type="button">Textbook</button>
+            <button class="btn-chip" data-pg-preset="locality" type="button">Locality</button>
+            <button class="btn-chip" data-pg-preset="thrash" type="button">Thrashing</button>
+          </div>
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title" for="pg-algo">Replacement Policy</label>
+          <select id="pg-algo" class="field-input">
+            <option value="FIFO">FIFO (First-In First-Out)</option>
+            <option value="LRU" selected>LRU (Least Recently Used)</option>
+            <option value="Optimal">Optimal (Belady Benchmark)</option>
+          </select>
+        </div>
+
+        <div class="panel-group">
+          <label class="group-title" for="pg-ref">Page Reference String</label>
+          <textarea id="pg-ref" rows="3" class="field-input">7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2</textarea>
+          <div class="inline-field">
+            <label for="pg-frames">Number of Frames</label>
+            <input id="pg-frames" type="number" min="1" max="10" value="3" class="field-input small-input" />
+          </div>
+        </div>
+
+        <div class="action-stack" style="margin-top:auto;">
+          <button id="pg-run-btn" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Run Simulation</span>
+          </button>
+          <button id="pg-play-start-btn" class="btn btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            <span>Play Step-by-Step</span>
+          </button>
+          <button id="pg-compare-btn" class="btn btn-outline" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <span>Compare FIFO / LRU / Optimal</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="content-col">
+        <div class="kpi-row kpi-4">
+          <div class="kpi-card kpi-violet">
+            <div class="kpi-meta"><span>Page Faults</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-pg-faults">-</strong>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <div class="kpi-meta"><span>Page Hits</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-pg-hits">-</strong>
+          </div>
+          <div class="kpi-card kpi-indigo">
+            <div class="kpi-meta"><span>Fault Rate</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-pg-frate">-</strong>
+          </div>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-meta"><span>Hit Rate</span><i class="kpi-dot"></i></div>
+            <strong id="kpi-pg-hrate">-</strong>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <div class="playback-btns">
+            <button id="pg-toggle-play" class="btn btn-primary btn-sm" type="button">Play</button>
+            <button id="pg-prev" class="btn btn-soft btn-sm" type="button">&lsaquo; Prev</button>
+            <button id="pg-next" class="btn btn-soft btn-sm" type="button">Next &rsaquo;</button>
+            <span id="pg-step-pill" class="clock-pill">Step: 0 / 0</span>
+          </div>
+          <div class="speed-control">
+            <label for="pg-speed">Speed</label>
+            <input id="pg-speed" type="range" min="0.25" max="4" step="0.25" value="1" />
+            <span id="pg-speed-val" class="speed-badge">1.00x</span>
+          </div>
+        </div>
+
+        <div class="card viz-card">
+          <div class="card-header">
+            <h2 id="pg-viz-title">Page Frames Matrix</h2>
+            <span id="pg-live-event" class="event-pill">Ready</span>
+          </div>
+          <div id="pg-grid-stage" class="paging-grid-wrap"></div>
+          <div id="pg-compare-view" class="compare-view hidden">
+            <div class="chart-legend">
+              <span><i class="dot dot-a"></i>Page Faults</span>
+              <span><i class="dot dot-b"></i>Page Hits</span>
+            </div>
+            <div id="pg-compare-bars" class="bar-chart"></div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header compact-head">
+            <h2>Step-by-Step Replacement Debug Log</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Page</th>
+                  <th>Frames State</th>
+                  <th>Result</th>
+                  <th>Evicted</th>
+                  <th>Debug Trace</th>
+                </tr>
+              </thead>
+              <tbody id="pg-debug-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="advisor-card">
+          <div class="advisor-head">
+            <div class="advisor-title-group">
+              <div class="advisor-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"></path></svg>
+              </div>
+              <div>
+                <div class="advisor-title-row">
+                  <h3>Bottleneck Advisor</h3>
+                  <span class="live-status"><i class="pulse-dot"></i>Live Diagnostics</span>
+                </div>
+                <span class="advisor-sub">Locality of reference detection, Optimal benchmark gap, and thrashing alerts</span>
+              </div>
+            </div>
+            <span id="pg-advisor-count" class="advisor-count">0 Insights</span>
+          </div>
+          <div id="pg-advisor-list" class="advisor-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
